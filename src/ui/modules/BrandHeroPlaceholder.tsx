@@ -8,8 +8,8 @@ import type { ModuleProps } from '@/sanity/queries/page.groq'
 type Service = keyof Dictionary['brandHero']['services']
 
 const SERVICE_COLUMNS: Service[][] = [
-  ['keywordResearch', 'technicalSeo', 'localSeo', 'campaignManagement'],
-  ['uiUx', 'webDevelopment', 'emailMarketing', 'performanceMarketing'],
+  ['technicalSeo', 'internationalSeo', 'aiOptimization', 'seoMigration'],
+  ['coreWebVitals', 'globalVisibility', 'aiVisibility', 'preMigrationAudit'],
 ]
 
 export default function BrandHeroPlaceholder({
