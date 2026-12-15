@@ -1,12 +1,11 @@
-import { groq, stegaClean } from 'next-sanity'
+import { stegaClean } from 'next-sanity'
 import { Suspense } from 'react'
 
-import type { Lang } from '@/lib/i18n'
 import moduleProps from '@/lib/moduleProps'
 import { cn } from '@/lib/utils'
 import { fetchSanityLive } from '@/sanity/lib/fetch'
-import { IMAGE_QUERY } from '@/sanity/lib/queries'
-import { IN_LANGUAGE, localizedRefs } from '@/sanity/lib/localized'
+import { BLOG_LIST_QUERY } from '@/sanity/queries/blog.groq'
+import type { BLOG_LIST_QUERY_RESULT } from '@/sanity/sanity.types'
 import FilterList from '@/ui/modules/blog/BlogList/FilterList'
 import Pretitle from '@/ui/Pretitle'
 import CTAList from '@/ui/CTAList'
@@ -15,6 +14,7 @@ import BlogListSchema from '@/ui/BlogListSchema'
 import PostPreview from '../PostPreview'
 import List from './List'
 import PortableText from '@/ui/PortableText'
+import type { ModuleProps } from '@/sanity/queries/page.groq'
 
 export default async function BlogList({
   lang,
@@ -27,42 +27,14 @@ export default async function BlogList({
   displayFilters,
   filteredCategory,
   ...props
-}: { lang: Lang } & Partial<{
-  pretitle: string
-  intro: Sanity.PortableText
-  ctas: Sanity.CTA[]
-  layout: 'grid' | 'carousel'
-  limit: number
-  showFeaturedPostsFirst: boolean
-  displayFilters: boolean
-  filteredCategory: Sanity.BlogCategory
-}> &
-  Sanity.Module) {
-  const posts = await fetchSanityLive<Sanity.BlogPost[]>({
-    query: groq`
-			*[
-				_type == 'blog.post'
-				&& ${IN_LANGUAGE}
-				${!!filteredCategory ? `&& $filteredCategory in ${localizedRefs('categories')}._id` : ''}
-			]|order(
-				${showFeaturedPostsFirst ? 'featured desc, ' : ''}
-				publishDate desc
-			)
-			${limit ? `[0...${limit}]` : ''}
-			{
-				...,
-				'categories': ${localizedRefs('categories')},
-				authors[]->,
-				metadata{
-					...,
-					image { ${IMAGE_QUERY} }
-				}
-			}
-		`,
+}: ModuleProps<'blog-list'>) {
+  const posts = await fetchSanityLive<BLOG_LIST_QUERY_RESULT>({
+    query: BLOG_LIST_QUERY,
     params: {
       lang,
       filteredCategory: filteredCategory?._id || '',
-      limit: limit ?? 0,
+      featuredFirst: !!showFeaturedPostsFirst,
+      last: limit ? limit - 1 : -1,
     },
   })
 

@@ -1,9 +1,17 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useSyncExternalStore } from 'react'
 
-export function isActiveAt(now: Date, start?: string, end?: string) {
+export function isActiveAt(now: Date, start?: string | null, end?: string | null) {
   return (!start || new Date(start) < now) && (!end || new Date(end) > now)
+}
+
+const noSubscription = () => () => {}
+
+// Re-checks every second, so a changed start or end (live editing) also applies within a second.
+function subscribeToClock(onChange: () => void) {
+  const interval = setInterval(onChange, 1000)
+  return () => clearInterval(interval)
 }
 
 export default function Scheduler({
@@ -11,21 +19,18 @@ export default function Scheduler({
   end,
   children,
 }: Partial<{
-  start: string
-  end: string
+  start: string | null
+  end: string | null
   children: React.ReactNode
 }>) {
-  const [isActive, setIsActive] = useState(() => isActiveAt(new Date(), start, end))
+  const hasSchedule = !!(start || end)
 
-  useEffect(() => {
-    setIsActive(isActiveAt(new Date(), start, end))
-    if (!start && !end) return
+  const isActive = useSyncExternalStore(
+    hasSchedule ? subscribeToClock : noSubscription,
+    () => isActiveAt(new Date(), start, end),
+    // The prerendered page outlives any time it could check, so scheduled content appears on the client.
+    () => !hasSchedule,
+  )
 
-    const interval = setInterval(() => setIsActive(isActiveAt(new Date(), start, end)), 1000) // check every second
-    return () => clearInterval(interval)
-  }, [start, end])
-
-  if (!isActive) return null
-
-  return children
+  return isActive ? children : null
 }

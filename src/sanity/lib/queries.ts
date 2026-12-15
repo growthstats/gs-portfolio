@@ -1,11 +1,8 @@
-import { fetchSanityLive } from './fetch'
 import { groq } from 'next-sanity'
-import errors from '@/lib/errors'
-import { DEFAULT_LANG, type Lang } from '@/lib/i18n'
-import { createSectionModuleQuery } from '@/sanity/queries/modules/section.groq'
-import { IN_LANGUAGE, localizedRef, SITE } from './localized'
-import { cache } from 'react'
+import { BLOG_DIR } from '@/lib/env'
+import { IN_LANGUAGE, localizedRef } from './localized'
 
+// @sanity-typegen-ignore
 export const LINK_QUERY = groq`
 	...,
 	internal->{
@@ -15,31 +12,26 @@ export const LINK_QUERY = groq`
 	}
 `
 
-const NAVIGATION_QUERY = groq`
-	title,
-	items[]{
-		${LINK_QUERY},
-		link{ ${LINK_QUERY} },
-		links[]{ ${LINK_QUERY} }
-	}
-`
-
+// @sanity-typegen-ignore
 export const IMAGE_QUERY = groq`
 	...,
 	'lqip': @.asset->metadata.lqip
 `
 
+// @sanity-typegen-ignore
 const ASSET_IMG_QUERY = groq`
 	...,
 	image { ${IMAGE_QUERY} }
 `
 
+// @sanity-typegen-ignore
 export const CTA_QUERY = groq`
 	...,
 	link{ ${LINK_QUERY} },
 	style
 `
 
+// @sanity-typegen-ignore
 export const REPUTATION_QUERY = groq`
 	_type == 'reputation-block' => { reputation-> }
 `
@@ -127,6 +119,12 @@ const MODULES_BASE_PROJECTION = `
 			}
 		}
 	},
+	_type == 'image-gallery' => {
+		rows[]{
+			...,
+			images[]{ ${IMAGE_QUERY} }
+		}
+	},
 	_type == 'logo-list' => { logos[]-> },
 	_type == 'project-list' => {
 		projects[]{
@@ -175,7 +173,8 @@ const MODULES_BASE_PROJECTION = `
 		items[]{
 		  _key,
 		  question,
-		  answer
+		  answer,
+		  open
 		},
 		accessibleAccordion,
 		generateSchema
@@ -194,13 +193,28 @@ const MODULES_BASE_PROJECTION = `
   },
 `
 
+// @sanity-typegen-ignore
 export const MODULES_QUERY = groq`
 	${MODULES_BASE_PROJECTION}
 	_type == 'section' => {
-		${createSectionModuleQuery(MODULES_BASE_PROJECTION)}
+		...,
+		"module": module[]{
+			...select(
+				defined(_ref) => {
+					"_key": coalesce(_key, _ref->_id),
+					..._ref->{
+						${MODULES_BASE_PROJECTION}
+					}
+				},
+				{
+					${MODULES_BASE_PROJECTION}
+				}
+			)
+		}
 	},
 `
 
+// @sanity-typegen-ignore
 export const GLOBAL_MODULE_PATH_QUERY = groq`
 	string::startsWith($slug, path)
 	&& select(
@@ -209,48 +223,41 @@ export const GLOBAL_MODULE_PATH_QUERY = groq`
 	)
 `
 
-/**
- * `modules` wrapped in the global modules in `$lang`: the site-wide ones (`path == '*'`)
- * outermost, then those matching `pathFilter`.
+/*
+ * A document's modules wrapped in the global modules in `$lang`: the site-wide ones
+ * (`path == '*'`) outermost, then those for the document's path. One constant per route
+ * rather than a helper taking the path filter: TypeGen only follows literal arguments.
  */
-export function withGlobalModules(modules: string, pathFilter = 'false') {
-  const globalModules = (filter: string, position: 'before' | 'after') =>
-    groq`*[_type == 'global-module' && ${filter} && ${IN_LANGUAGE}].${position}[]{ ${MODULES_QUERY} }`
 
-  return groq`(
-		${globalModules(`path == '*'`, 'before')}
-		+ ${globalModules(`path != '*' && ${pathFilter}`, 'before')}
-		+ ${modules}
-		+ ${globalModules(`path != '*' && ${pathFilter}`, 'after')}
-		+ ${globalModules(`path == '*'`, 'after')}
-	)`
-}
+// @sanity-typegen-ignore
+const SITE_MODULES_BEFORE = groq`*[_type == 'global-module' && path == '*' && ${IN_LANGUAGE}].before[]{ ${MODULES_QUERY} }`
 
-/**
- * Site settings in `lang`: `site-<lang>` when it exists, else `site` (ADR 0002).
- * Menus follow their references to the `lang` translation. Business details
- * for structured data always come from the English `site`: call it without `lang`.
- */
-export function getSite(lang: Lang = DEFAULT_LANG) {
-  return fetchSite(lang)
-}
+// @sanity-typegen-ignore
+const SITE_MODULES_AFTER = groq`*[_type == 'global-module' && path == '*' && ${IN_LANGUAGE}].after[]{ ${MODULES_QUERY} }`
 
-const fetchSite = cache(async (lang: Lang) => {
-  const site = await fetchSanityLive<Sanity.Site>({
-    query: groq`
-			${SITE}{
-				...,
-				ctas[]{ ${CTA_QUERY} },
-				'headerMenu': ${localizedRef('headerMenu')}{ ${NAVIGATION_QUERY} },
-				'footerMenu': ${localizedRef('footerMenu')}{ ${NAVIGATION_QUERY} },
-				social->{ ${NAVIGATION_QUERY} },
-				'ogimage': ogimage.asset->url
-			}
-		`,
-    params: { lang },
-  })
+/** A page's `modules` inside the global modules whose path matches `$slug`. */
+// @sanity-typegen-ignore
+export const PAGE_MODULES_QUERY = groq`(
+	${SITE_MODULES_BEFORE}
+	+ *[_type == 'global-module' && path != '*' && ${GLOBAL_MODULE_PATH_QUERY} && ${IN_LANGUAGE}].before[]{ ${MODULES_QUERY} }
+	+ modules[]{ ${MODULES_QUERY} }
+	+ *[_type == 'global-module' && path != '*' && ${GLOBAL_MODULE_PATH_QUERY} && ${IN_LANGUAGE}].after[]{ ${MODULES_QUERY} }
+	+ ${SITE_MODULES_AFTER}
+)`
 
-  if (!site) throw new Error(errors.missingSiteSettings)
+/** The 404 page's `modules`, inside the site-wide global modules only. */
+// @sanity-typegen-ignore
+export const NOT_FOUND_MODULES_QUERY = groq`(
+	${SITE_MODULES_BEFORE}
+	+ modules[]{ ${MODULES_QUERY} }
+	+ ${SITE_MODULES_AFTER}
+)`
 
-  return site
-})
+/** A blog post has no modules of its own: the blog template's global modules render it. */
+// @sanity-typegen-ignore
+export const BLOG_POST_MODULES_QUERY = groq`(
+	${SITE_MODULES_BEFORE}
+	+ *[_type == 'global-module' && path == '${BLOG_DIR}/' && ${IN_LANGUAGE}].before[]{ ${MODULES_QUERY} }
+	+ *[_type == 'global-module' && path == '${BLOG_DIR}/' && ${IN_LANGUAGE}].after[]{ ${MODULES_QUERY} }
+	+ ${SITE_MODULES_AFTER}
+)`

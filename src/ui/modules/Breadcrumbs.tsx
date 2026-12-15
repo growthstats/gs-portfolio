@@ -1,4 +1,4 @@
-import CTA from '@/ui/CTA'
+import CTA, { type LinkValue } from '@/ui/CTA'
 import { stegaClean } from 'next-sanity'
 import { getDictionary } from '@/i18n'
 import type { Lang } from '@/lib/i18n'
@@ -10,9 +10,10 @@ export default async function Breadcrumbs({
   currentPage,
 }: Readonly<
   Partial<{
-    crumbs: Sanity.Link[]
+    crumbs: LinkValue[] | null
     hideCurrent?: boolean
-    currentPage: Sanity.Page | Sanity.BlogPost
+    /** The page or post the trail ends at. */
+    currentPage: { title?: string | null; metadata?: { title?: string | null } | null }
   }>
 > & { lang: Lang }) {
   const { common } = getDictionary(lang)
@@ -33,7 +34,7 @@ export default async function Breadcrumbs({
           hidden={hideCurrent}
           withSeparator={(crumbs?.length || 0) > 0}
         >
-          {currentPage?.title || currentPage?.metadata.title}
+          {currentPage?.title || currentPage?.metadata?.title}
         </Crumb>
       </ol>
     </nav>
@@ -47,7 +48,7 @@ function Crumb({
   hidden,
   withSeparator,
 }: {
-  link?: Omit<Sanity.Link, '_type'>
+  link?: LinkValue
   position: number
   hide?: boolean
   withSeparator?: boolean
@@ -55,7 +56,11 @@ function Crumb({
   const content = (
     <>
       <span itemProp="name" hidden={hidden}>
-        {stegaClean(children || link?.label || link?.internal?.title || link?.external)}
+        {
+          stegaClean(
+            children || link?.label || link?.internal?.title || link?.external,
+          ) as React.ReactNode
+        }
       </span>
       <meta itemProp="position" content={position.toString()} />
     </>
@@ -69,7 +74,7 @@ function Crumb({
       itemType="https://schema.org/ListItem"
     >
       {withSeparator && (
-        <span className="text-ink/20 mx-2 shrink-0" aria-hidden="true">
+        <span className="mx-2 shrink-0 text-ink/20" aria-hidden="true">
           /
         </span>
       )}

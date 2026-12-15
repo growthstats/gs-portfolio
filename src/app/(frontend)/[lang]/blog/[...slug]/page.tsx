@@ -7,22 +7,17 @@ import { client } from '@/sanity/lib/client'
 import { fetchSanityLive } from '@/sanity/lib/fetch'
 import { groq } from 'next-sanity'
 import { BLOG_DIR } from '@/lib/env'
-import { IMAGE_QUERY, withGlobalModules } from '@/sanity/lib/queries'
-import {
-  IN_LANGUAGE,
-  LANGUAGE,
-  LOCALIZED_FIELDS,
-  PREFER_LANGUAGE,
-  localizedRefs,
-  withTranslationLinks,
-  type LocalizedResult,
-} from '@/sanity/lib/localized'
-import { DEFAULT_LANG, type Lang } from '@/lib/i18n'
+import { BLOG_POST_QUERY, BLOG_POST_SLUGS_QUERY } from '@/sanity/queries/blog.groq'
+import type { BLOG_POST_QUERY_RESULT, BLOG_POST_SLUGS_QUERY_RESULT } from '@/sanity/sanity.types'
+import { withTranslationLinks } from '@/sanity/lib/localized'
+import { isEnabledLanguage, type Lang } from '@/lib/i18n'
 import { cache } from 'react'
 import errors from '@/lib/errors'
 
 export default async function Page({ params }: Props) {
   const { lang, slug } = await params
+  // Next types route params as strings; the proxy only lets enabled languages through.
+  if (!isEnabledLanguage(lang)) notFound()
   const post = await getPost({ lang, slug })
   if (!post) notFound()
   return (
@@ -40,21 +35,15 @@ export async function generateMetadata({ params }: Props) {
   return processMetadata(post)
 }
 
-export async function generateStaticParams({ params: { lang } }: { params: { lang: Lang } }) {
+export async function generateStaticParams({ params: { lang } }: { params: { lang: string } }) {
   // Each language's own documents, plus the English ones it renders as fallbacks.
-  const slugs = await client.fetch<string[]>(
-    groq`array::unique(*[
-			_type == 'blog.post'
-			&& defined(metadata.slug.current)
-			&& ${LANGUAGE} in [$lang, '${DEFAULT_LANG}']
-		].metadata.slug.current)`,
-    { lang },
-  )
+  const slugs = await client.fetch<BLOG_POST_SLUGS_QUERY_RESULT>(BLOG_POST_SLUGS_QUERY, { lang })
 
-  return slugs.map((slug) => ({ slug: slug.split('/') }))
+  return slugs.filter((slug) => slug !== null).map((slug) => ({ slug: slug.split('/') }))
 }
 
 function getPost({ lang, slug }: Params) {
+  if (!isEnabledLanguage(lang)) notFound()
   return fetchPost(lang, slug.join('/'))
 }
 
@@ -66,43 +55,15 @@ const fetchPost = cache(async (lang: Lang, slug: string) => {
 
   if (!blogTemplateExists) throw new Error(errors.missingBlogTemplate)
 
-  const post = await fetchSanityLive<
-    LocalizedResult<Sanity.BlogPost & { modules: Sanity.Module[] }>
-  >({
-    query: groq`*[
-			_type == 'blog.post'
-			&& metadata.slug.current == $slug
-			&& ${IN_LANGUAGE}
-		] | ${PREFER_LANGUAGE}[0]{
-			...,
-			body[]{
-				...,
-				_type == 'image' => {
-					${IMAGE_QUERY},
-					asset->
-				}
-			},
-			'readTime': length(string::split(pt::text(body), ' ')) / 200,
-			'headings': body[style in ['display-hero', 'display-xxl', 'display-xl', 'h1', 'h2', 'h3']]{
-				style,
-				'text': pt::text(@)
-			},
-			'categories': ${localizedRefs('categories')},
-			authors[]->,
-			metadata {
-				...,
-				'ogimage': image.asset->url + '?w=1200'
-			},
-			'modules': ${withGlobalModules('[]', `path == '${BLOG_DIR}/'`)},
-			${LOCALIZED_FIELDS}
-		}`,
+  const post = await fetchSanityLive<BLOG_POST_QUERY_RESULT>({
+    query: BLOG_POST_QUERY,
     params: { lang, slug },
   })
 
   return post && withTranslationLinks(post)
 })
 
-type Params = { lang: Lang; slug: string[] }
+type Params = { lang: string; slug: string[] }
 
 type Props = {
   params: Promise<Params>

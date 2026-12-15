@@ -1,5 +1,5 @@
 import LocalizedLink from '@/ui/LocalizedLink'
-import resolveUrl from '@/lib/resolveUrl'
+import resolveUrl, { type UrlSource } from '@/lib/resolveUrl'
 import { stegaClean } from 'next-sanity'
 import { cn } from '@/lib/utils'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -30,13 +30,32 @@ const GENERIC_LINK_TEXT = new Set([
   'this link',
 ])
 
+/** The link fields a CTA reads, as `LINK_QUERY` projects them. */
+export type LinkValue = {
+  _type?: 'link'
+  _key?: string
+  label?: string
+  type?: 'internal' | 'external'
+  internal?: (UrlSource & { title?: string | null }) | null
+  external?: string
+  params?: string
+}
+
+/** The CTA fields read here, as `CTA_QUERY` projects them. */
+export type CTAValue = {
+  _key?: string
+  link?: LinkValue | null
+  /** A button variant; anything else falls back to `default`. */
+  style?: string | null
+}
+
 export default function CTA({
   link,
   style: ctaStyle,
   className,
   children,
   ...rest
-}: Sanity.CTA & Omit<ComponentProps<'a'>, 'style'>) {
+}: CTAValue & Omit<ComponentProps<'a'>, 'style'>) {
   const cleanedStyle =
     typeof ctaStyle === 'string' ? (stegaClean(ctaStyle) ?? undefined) : undefined
   const variant =

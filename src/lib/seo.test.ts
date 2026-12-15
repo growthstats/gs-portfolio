@@ -1,5 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
-import { buildAlternates, documentLanguage } from './seo'
+import { buildAlternates, documentLanguage, markdownUrl, socialProfileUrls } from './seo'
+import type { TranslationLink } from '@/sanity/lib/localized'
 
 vi.hoisted(() => {
   process.env.NEXT_PUBLIC_BASE_URL = 'https://example.com'
@@ -9,7 +10,7 @@ const doc = (
   _type: string,
   slug: string,
   language: string | undefined,
-  translations: Sanity.TranslationLink[],
+  translations: TranslationLink[],
 ) =>
   ({
     _type,
@@ -17,10 +18,10 @@ const doc = (
     metadata: { slug: { current: slug } },
     isFallback: false,
     translations,
-  }) as unknown as Sanity.Localized<Sanity.PageBase>
+  }) as Parameters<typeof buildAlternates>[0]
 
 describe('buildAlternates', () => {
-  const both: Sanity.TranslationLink[] = [
+  const both: TranslationLink[] = [
     { lang: 'en', url: '/services' },
     { lang: 'de', url: '/de/services' },
   ]
@@ -93,5 +94,58 @@ describe('documentLanguage', () => {
     expect(documentLanguage({ language: 'de' })).toBe('de')
     expect(documentLanguage({})).toBe('en')
     expect(documentLanguage({ language: 'xx' })).toBe('en')
+  })
+})
+
+describe('markdownUrl', () => {
+  it('appends .md to a page URL', () => {
+    expect(markdownUrl('https://example.com/de/services')).toBe(
+      'https://example.com/de/services.md',
+    )
+  })
+
+  it('uses index.md for a homepage', () => {
+    expect(markdownUrl('https://example.com/', { isHome: true })).toBe(
+      'https://example.com/index.md',
+    )
+    expect(markdownUrl('https://example.com/de', { isHome: true })).toBe(
+      'https://example.com/de/index.md',
+    )
+  })
+})
+
+describe('socialProfileUrls', () => {
+  it('keeps plain links, whose projection has links: null', () => {
+    expect(
+      socialProfileUrls([
+        { _type: 'link', external: 'https://www.linkedin.com/company/x', links: null },
+        { _type: 'link', external: 'https://x.com/x', links: null },
+      ]),
+    ).toEqual(['https://www.linkedin.com/company/x', 'https://x.com/x'])
+  })
+
+  it('flattens link lists', () => {
+    expect(
+      socialProfileUrls([
+        {
+          _type: 'link.list',
+          external: 'https://ignored.example',
+          links: [{ external: 'https://github.com/x' }, { external: 'http://example.org' }],
+        },
+        { _type: 'link.list', links: null },
+      ]),
+    ).toEqual(['https://github.com/x', 'http://example.org'])
+  })
+
+  it('drops non-http(s) and empty URLs', () => {
+    expect(
+      socialProfileUrls([
+        { _type: 'link', external: 'mailto:hi@example.com' },
+        { _type: 'link', external: '' },
+        { _type: 'link', external: null },
+        { _type: 'link' },
+      ]),
+    ).toEqual([])
+    expect(socialProfileUrls(undefined)).toEqual([])
   })
 })

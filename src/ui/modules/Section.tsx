@@ -2,19 +2,21 @@ import moduleProps from '@/lib/moduleProps'
 import { stegaClean } from 'next-sanity'
 import { Sparkles } from 'lucide-react'
 import dynamicIconImports from 'lucide-react/dynamicIconImports'
+import { toPascalCase } from '@/lib/lucideIconName'
 import Heading from '@/ui/Heading'
 import Text from '@/ui/Text'
 import { Badge } from '@/components/ui/badge'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
+import type { ModuleOf, SectionChild } from '@/sanity/queries/page.groq'
 
 const FALLBACK_ICON: LucideIcon = Sparkles
 const ICON_CACHE = new Map<string, Promise<LucideIcon>>()
 
 type SectionProps = {
-  data: Sanity.SectionModule
+  data: ModuleOf<'section'>
   dataSanity?: string
-  renderModule?: (module: Sanity.Module, index: number) => ReactNode
+  renderModule?: (module: SectionChild, index: number) => ReactNode
 }
 
 export default async function Section({ data, dataSanity, renderModule }: Readonly<SectionProps>) {
@@ -27,7 +29,7 @@ export default async function Section({ data, dataSanity, renderModule }: Readon
   const title = sanitizeString(data.title) ?? ''
   const subtitle = sanitizeString(data.subtitle)
 
-  const childModules = Array.isArray(module) ? module.filter(isSanityModule) : []
+  const childModules = module?.filter((child): child is SectionChild => Boolean(child?._type)) ?? []
   const renderedChildren = renderModule
     ? childModules
         .map((child, index) => renderModule(child, index))
@@ -50,7 +52,7 @@ export default async function Section({ data, dataSanity, renderModule }: Readon
           )}
 
           {pretitle && (
-            <Text as="p" variant="technical" className="text-accent tracking-[0.4em]">
+            <Text as="p" variant="technical" className="tracking-[0.4em] text-accent">
               {pretitle}
             </Text>
           )}
@@ -62,7 +64,7 @@ export default async function Section({ data, dataSanity, renderModule }: Readon
           )}
 
           {subtitle && (
-            <Text as="p" variant="subtitle" className="text-ink/80 max-w-prose">
+            <Text as="p" variant="subtitle" className="max-w-prose text-ink/80">
               {subtitle}
             </Text>
           )}
@@ -112,13 +114,22 @@ export async function loadIcon(name: string): Promise<LucideIcon> {
   return loader
 }
 
-function resolveIconImporter(name: string) {
-  const iconImports: Partial<Record<string, () => Promise<{ default: LucideIcon }>>> =
-    dynamicIconImports
+const iconImports: Partial<Record<string, () => Promise<{ default: LucideIcon }>>> =
+  dynamicIconImports
 
-  const candidates = createIconCandidates(name)
-  for (const key of candidates) {
-    const importer = iconImports[key]
+// The Studio stores PascalCase names (see lucideIconOptions), which can't be turned back into
+// slugs reliably: `Settings2` is `settings-2`, `ArrowDown01` is `arrow-down-0-1`. Index the
+// slugs by their PascalCase form instead.
+let slugsByPascalName: Map<string, string> | undefined
+
+export function resolveIconImporter(name: string) {
+  slugsByPascalName ??= new Map(
+    Object.keys(dynamicIconImports).map((slug) => [toPascalCase(slug), slug]),
+  )
+
+  for (const candidate of createIconCandidates(name)) {
+    const key = iconImports[candidate] ? candidate : slugsByPascalName.get(candidate)
+    const importer = key && iconImports[key]
     if (importer) {
       return { key, importer }
     }
@@ -145,9 +156,4 @@ function createIconCandidates(value: string) {
   return Array.from(
     new Set([trimmed, trimmed.toLowerCase(), base, base.toLowerCase(), slug]),
   ).filter(Boolean)
-}
-
-function isSanityModule(value: unknown): value is Sanity.Module {
-  if (!value || typeof value !== 'object') return false
-  return '_type' in value
 }
