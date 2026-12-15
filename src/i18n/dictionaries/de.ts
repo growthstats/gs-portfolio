@@ -41,17 +41,17 @@ const de = {
     headingLine2: 'das Ihre Marke',
     headingLine3: 'verdient',
     intro:
-      'Wir gestalten digitale Erlebnisse, die Ihre Marke widerspiegeln, begleiten Ihre Aktionen, entwerfen herausragende Visuals und liefern Content, Branding und Marketing, die Ihr Unternehmen online voranbringen.',
-    cta: 'Lassen Sie uns zusammenarbeiten',
+      'Growth Stats ist eine inhabergeführte Agentur für technisches SEO in Pune. Wir finden heraus, was Suchmaschinen und KI-Plattformen daran hindert, Ihre Website zu erreichen und zu verstehen, und machen daraus einen priorisierten Plan, den Ihre Entwickler umsetzen können. Sie arbeiten direkt mit dem Gründer zusammen, vom ersten Audit bis zur abschließenden Prüfung.',
+    cta: 'Kontakt aufnehmen',
     services: {
-      keywordResearch: 'Keyword-Recherche',
       technicalSeo: 'Technisches SEO',
-      localSeo: 'Lokales SEO',
-      campaignManagement: 'Kampagnenmanagement',
-      uiUx: 'UI/UX',
-      webDevelopment: 'Webentwicklung',
-      emailMarketing: 'E-Mail-Marketing',
-      performanceMarketing: 'Performance-Marketing',
+      internationalSeo: 'Internationales SEO',
+      aiOptimization: 'KI-Optimierung',
+      seoMigration: 'SEO-Migration',
+      coreWebVitals: 'Core Web Vitals',
+      globalVisibility: 'Globale Sichtbarkeit',
+      aiVisibility: 'KI-Sichtbarkeit',
+      preMigrationAudit: 'Pre-Migration-Audit',
     },
   },
   joinUs: {
@@ -64,23 +64,32 @@ const de = {
   letsTalk: {
     heading: 'Sprechen wir',
   },
-  team: {
-    label: 'Unsere Stärken',
-    cards: {
-      expertise: {
-        title: 'Expertise',
-        description:
-          'Unser erfahrenes Team vereint Fachwissen, Kreativität und technologische Kompetenz, um Ihr Wachstum online zu beschleunigen',
+  process: {
+    label: 'Unser Prozess',
+    steps: {
+      audit: {
+        title: 'Audit',
+        points: [
+          'Crawling und Indexierung prüfen',
+          'Ladezeit und Seitenstruktur bewerten',
+          'Lücken bei Inhalten und Schema erkennen',
+        ],
       },
-      clientCentric: {
-        title: 'Kundenorientierter Ansatz',
-        description:
-          'Unsere Kunden stehen im Mittelpunkt: Wir entwickeln maßgeschneiderte Strategien für individuelle Ziele, Herausforderungen und Chancen',
+      optimize: {
+        title: 'Optimierung',
+        points: [
+          'Wirkungsvolle Maßnahmen priorisieren',
+          'Technische Grundlagen stärken',
+          'Schema und inhaltliche Klarheit verbessern',
+        ],
       },
-      results: {
-        title: 'Ergebnisorientierte Lösungen',
-        description:
-          'Wir konzentrieren uns auf messbare Ergebnisse und verbinden Innovation, technische Exzellenz und strategischen Weitblick für nachhaltige Entwicklung',
+      measure: {
+        title: 'Messung',
+        points: [
+          'Rankings und organischen Traffic verfolgen',
+          'KI-Erwähnungen und -Zitate beobachten',
+          'Prioritäten datenbasiert anpassen',
+        ],
       },
     },
   },

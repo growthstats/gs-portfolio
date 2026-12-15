@@ -38,17 +38,17 @@ const en = {
     headingLine2: 'Your Brand',
     headingLine3: 'Deserves',
     intro:
-      'We design digital experiences that reflect your brand, monitor promotions, design standout visuals, and deliver content, branding, and marketing to elevate your business online.',
-    cta: `Let's Work Together`,
+      "Growth Stats is a founder-led technical SEO agency in Pune. We find what's stopping search engines and AI platforms from reaching and understanding your website, then turn it into a prioritised plan your developers can act on. You work directly with the founder, from the first audit to the final check.",
+    cta: 'Get In Touch',
     services: {
-      keywordResearch: 'Keyword Research',
       technicalSeo: 'Technical SEO',
-      localSeo: 'Local SEO',
-      campaignManagement: 'Campaign Management',
-      uiUx: 'UI UX',
-      webDevelopment: 'Web Development',
-      emailMarketing: 'Email Marketing',
-      performanceMarketing: 'Performance Marketing',
+      internationalSeo: 'International SEO',
+      aiOptimization: 'AI Optimization',
+      seoMigration: 'SEO Migration',
+      coreWebVitals: 'Core Web Vitals',
+      globalVisibility: 'Global Visibility',
+      aiVisibility: 'AI Visibility',
+      preMigrationAudit: 'Pre-Migration Audit',
     },
   },
   joinUs: {
@@ -61,23 +61,32 @@ const en = {
   letsTalk: {
     heading: `Let's Talk`,
   },
-  team: {
-    label: 'Key features',
-    cards: {
-      expertise: {
-        title: 'Expertise',
-        description:
-          'Our skilled team brings together expertise, creativity, and technological mastery to accelerate business growth online',
+  process: {
+    label: 'Our process',
+    steps: {
+      audit: {
+        title: 'Audit',
+        points: [
+          'Check crawling and indexing',
+          'Assess speed and site structure',
+          'Identify content and schema gaps',
+        ],
       },
-      clientCentric: {
-        title: 'Client-Centric Approach',
-        description:
-          'We prioritize our clients by delivering customized strategies designed to meet unique goals, challenges, and opportunities',
+      optimize: {
+        title: 'Optimize',
+        points: [
+          'Prioritize high-impact fixes',
+          'Strengthen technical foundations',
+          'Improve schema and content clarity',
+        ],
       },
-      results: {
-        title: 'Result Driven Solutions',
-        description:
-          'We focus on measurable outcomes, combining innovation, technical excellence, and strategic insight to drive enduring development',
+      measure: {
+        title: 'Measure',
+        points: [
+          'Track rankings and organic traffic',
+          'Monitor AI mentions and citations',
+          'Refine priorities using data',
+        ],
       },
     },
   },
