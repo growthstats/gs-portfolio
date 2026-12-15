@@ -120,8 +120,7 @@ export default function ContactForm() {
 
         <div>
           <label className="mb-2 block text-sm font-medium" htmlFor="contact-website">
-            {contactForm.labels.website}{' '}
-            <span className="font-normal text-neutral-500">{contactForm.labels.optional}</span>
+            {contactForm.labels.website}
           </label>
           <input
             id="contact-website"

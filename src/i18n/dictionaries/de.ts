@@ -110,7 +110,6 @@ const de = {
       phone: 'Telefonnummer',
       email: 'E-Mail',
       website: 'Website',
-      optional: '(optional)',
       message: 'Nachricht',
     },
     placeholders: {

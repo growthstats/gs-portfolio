@@ -107,7 +107,6 @@ const en = {
       phone: 'Phone Number',
       email: 'Email',
       website: 'Website',
-      optional: '(optional)',
       message: 'Message',
     },
     placeholders: {
