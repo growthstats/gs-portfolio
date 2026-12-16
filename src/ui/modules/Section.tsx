@@ -6,6 +6,7 @@ import { toPascalCase } from '@/lib/lucideIconName'
 import Heading from '@/ui/Heading'
 import Text from '@/ui/Text'
 import { Badge } from '@/components/ui/badge'
+import { cn } from '@/lib/utils'
 import type { LucideIcon } from 'lucide-react'
 import type { ReactNode } from 'react'
 import type { ModuleOf, SectionChild } from '@/sanity/queries/page.groq'
@@ -36,45 +37,75 @@ export default async function Section({ data, dataSanity, renderModule }: Readon
         .filter((child): child is ReactNode => child !== null && child !== undefined)
     : []
 
+  // The About page's founder intro reads as a caption to the photo in `about.placeholder`, so
+  // it goes under that block, left-aligned with the photo, instead of above it.
+  const headerAfterFirst = HEADER_AFTER_FIRST_CHILD.has(childModules[0]?._type)
+
+  const header = (IconComponent || badge || pretitle || title || subtitle) && (
+    <div
+      className={cn(
+        'flex w-full flex-col gap-4',
+        headerAfterFirst
+          ? 'mx-auto max-w-7xl items-start text-left'
+          : 'mx-auto max-w-4xl items-center text-center',
+      )}
+    >
+      {(IconComponent || badge) && (
+        <Badge
+          variant="outline"
+          className="gap-2 rounded-full px-4 py-1.5 text-sm font-semibold tracking-[0.1em] shadow-(--shadow-badge)"
+        >
+          {IconComponent && <IconComponent aria-hidden className="size-4" />}
+
+          {badge}
+        </Badge>
+      )}
+
+      {pretitle && (
+        <Text as="p" variant="technical" className="tracking-[0.4em] text-accent">
+          {pretitle}
+        </Text>
+      )}
+
+      {title && (
+        <Heading as="h2" variant="h2" balance className="leading-tight">
+          {title}
+        </Heading>
+      )}
+
+      {subtitle && (
+        <Text as="p" variant="subtitle" className="max-w-prose text-ink/80">
+          {subtitle}
+        </Text>
+      )}
+    </div>
+  )
+
+  const [firstChild, ...restChildren] = renderedChildren
+
   return (
     <section {...moduleProps({ _type, _key, options })} data-sanity={dataSanity}>
       <div className="section space-y-8">
-        <div className="mx-auto flex w-full max-w-4xl flex-col items-center gap-4 text-center">
-          {(IconComponent || badge) && (
-            <Badge
-              variant="outline"
-              className="gap-2 rounded-full px-4 py-1.5 text-sm font-semibold tracking-[0.1em] shadow-(--shadow-badge)"
-            >
-              {IconComponent && <IconComponent aria-hidden className="size-4" />}
-
-              {badge}
-            </Badge>
-          )}
-
-          {pretitle && (
-            <Text as="p" variant="technical" className="tracking-[0.4em] text-accent">
-              {pretitle}
-            </Text>
-          )}
-
-          {title && (
-            <Heading as="h2" variant="h2" balance className="leading-tight">
-              {title}
-            </Heading>
-          )}
-
-          {subtitle && (
-            <Text as="p" variant="subtitle" className="max-w-prose text-ink/80">
-              {subtitle}
-            </Text>
-          )}
-        </div>
-
-        {renderedChildren.length > 0 && <div className="w-full space-y-12">{renderedChildren}</div>}
+        {headerAfterFirst ? (
+          <>
+            {firstChild}
+            {header}
+            {restChildren.length > 0 && <div className="w-full space-y-12">{restChildren}</div>}
+          </>
+        ) : (
+          <>
+            {header}
+            {renderedChildren.length > 0 && (
+              <div className="w-full space-y-12">{renderedChildren}</div>
+            )}
+          </>
+        )}
       </div>
     </section>
   )
 }
+
+const HEADER_AFTER_FIRST_CHILD = new Set<string | undefined>(['about.placeholder'])
 
 export function sanitizeString(value?: string | null) {
   if (!value) return undefined
